@@ -27,3 +27,14 @@ notebooks/mlflow.db
 *.db
 *.db
 *.db
+
+# Exclusions critiques
+*.db
+.env
+data/
+mlruns/
+mlartifacts/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
