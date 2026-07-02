@@ -11,15 +11,41 @@ On utilise le TestClient de FastAPI (pas besoin de lancer un vrai serveur).
 import pytest
 from fastapi.testclient import TestClient
 
-from api.app import app
-
 
 # TestClient comme context manager : declenche le lifespan (chargement du modele).
 # Sans le "with", le modele ne serait pas charge et les predictions renverraient 503.
+#
+# Deux prerequis sont assures avant de lancer le client :
+# 1. une base SQLite temporaire (le logging est obligatoire, sinon /predict -> 503) ;
+# 2. un modele valide (genere si absent, pour que le chargement reussisse).
 @pytest.fixture(scope="module")
-def client():
-    with TestClient(app) as c:
+def client(tmp_path_factory, monkeypatch_module):
+    # 1. Base SQLite temporaire (isolee, propre a la session de test)
+    db_file = tmp_path_factory.mktemp("db") / "test_monitoring.db"
+    monkeypatch_module.setenv("DATABASE_URL", f"sqlite:///{db_file}")
+
+    # 2. Garantir un modele valide
+    from pathlib import Path
+    model_path = Path("api/model/model.pkl")
+    if not model_path.exists() or model_path.stat().st_size < 1000:
+        import subprocess
+        subprocess.run(["python", "scripts/make_test_model.py"], check=True)
+
+    # Import APRES avoir fixe DATABASE_URL, pour que l'app lise la bonne base
+    from api.app import app
+    from fastapi.testclient import TestClient as _TestClient
+
+    with _TestClient(app) as c:
         yield c
+
+
+# monkeypatch a portee "module" (le monkeypatch standard est limite a "function")
+@pytest.fixture(scope="module")
+def monkeypatch_module():
+    from _pytest.monkeypatch import MonkeyPatch
+    mp = MonkeyPatch()
+    yield mp
+    mp.undo()
 
 
 # Donnees d'un client valide (reutilisees dans plusieurs tests)

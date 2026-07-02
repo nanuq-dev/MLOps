@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Recuperer le code
         uses: actions/checkout@v4
+        with:
+          lfs: true  # recupere le vrai modele (pas le pointeur LFS)
 
       - name: Installer uv
         uses: astral-sh/setup-uv@v5
@@ -43,6 +45,17 @@ jobs:
       - name: Verifier le style (lint)
         run: uv run ruff check src tests api
         continue-on-error: true
+
+      - name: Garantir un modele valide pour les tests
+        # Si le modele LFS n'est pas resolu (pointeur), on genere un modele de test.
+        # Un vrai fichier .pkl fait plusieurs Ko ; un pointeur LFS fait ~130 octets.
+        run: |
+          if [ ! -f api/model/model.pkl ] || [ $(wc -c < api/model/model.pkl) -lt 1000 ]; then
+            echo "Modele absent ou pointeur LFS non resolu : generation d'un modele de test"
+            uv run python scripts/make_test_model.py
+          else
+            echo "Modele present ($(wc -c < api/model/model.pkl) octets)"
+          fi
 
       - name: Lancer les tests
         run: uv run pytest -v
