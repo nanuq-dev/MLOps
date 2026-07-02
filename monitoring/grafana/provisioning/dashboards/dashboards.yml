@@ -1,0 +1,15 @@
+# Indique a Grafana de charger automatiquement les dashboards presents dans
+# le dossier monte /var/lib/grafana/dashboards.
+
+apiVersion: 1
+
+providers:
+  - name: "Monitoring scoring"
+    orgId: 1
+    folder: ""
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

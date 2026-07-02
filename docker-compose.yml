@@ -1,0 +1,100 @@
+# docker-compose - stack de monitoring (API + PostgreSQL + Grafana)
+#
+# Orchestre deux services qui demarrent ensemble :
+#   - postgres : base de donnees stockant les predictions de production ;
+#   - api      : l'API FastAPI, qui logue chaque prediction dans postgres.
+#
+# L'API attend que PostgreSQL soit PRET (healthcheck + depends_on) avant de
+# demarrer, ce qui evite les erreurs de connexion au lancement.
+#
+# Les phases suivantes ajouteront grafana (D.3) et evidently (D.4) a cette stack.
+#
+# Lancement : docker compose up --build
+# Arret     : docker compose down (ajouter -v pour effacer les donnees)
+
+services:
+  # ------------------------------------------------------------------------- #
+  # Base de donnees : stockage des donnees de production
+  # ------------------------------------------------------------------------- #
+  postgres:
+    image: postgres:16
+    container_name: scoring-postgres
+    environment:
+      POSTGRES_USER: scoring
+      POSTGRES_PASSWORD: scoring_pwd
+      POSTGRES_DB: monitoring
+    ports:
+      - "5432:5432"  # expose la base (utile pour l'inspecter depuis l'hote)
+    volumes:
+      # Persiste les donnees entre les redemarrages
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # L'API attend que ce test reussisse avant de demarrer
+      test: ["CMD-SHELL", "pg_isready -U scoring -d monitoring"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------------- #
+  # API de scoring : predit et logue en base
+  # ------------------------------------------------------------------------- #
+  api:
+    build: .
+    container_name: scoring-api
+    environment:
+      # URL de connexion a PostgreSQL (nom de service "postgres" resolu par le reseau compose)
+      DATABASE_URL: postgresql+psycopg://scoring:scoring_pwd@postgres:5432/monitoring
+    ports:
+      - "8001:8000"  # hote 8001 -> conteneur 8000
+    depends_on:
+      postgres:
+        condition: service_healthy  # ne demarre qu'une fois postgres pret
+    restart: unless-stopped
+
+# --------------------------------------------------------------------------- #
+# Volume nomme pour la persistance des donnees PostgreSQL
+# --------------------------------------------------------------------------- #
+  # ------------------------------------------------------------------------- #
+  # Grafana : dashboard de monitoring temps reel (connecte a PostgreSQL)
+  # ------------------------------------------------------------------------- #
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: scoring-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3001:3000"  # interface web Grafana
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------------- #
+  # Evidently : calcul du data drift, ecrit les metriques dans PostgreSQL
+  # ------------------------------------------------------------------------- #
+  evidently:
+    build: ./monitoring/evidently
+    container_name: scoring-evidently
+    environment:
+      DATABASE_URL: postgresql+psycopg://scoring:scoring_pwd@postgres:5432/monitoring
+      REFERENCE_PATH: /app/reference.parquet
+      DRIFT_INTERVAL_SECONDS: "60"
+      MIN_PRODUCTION_ROWS: "20"
+    volumes:
+      # Monte le jeu de reference genere par scripts/export_reference.py
+      - ./monitoring/evidently/reference.parquet:/app/reference.parquet:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  grafana_data:

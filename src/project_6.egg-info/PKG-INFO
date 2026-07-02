@@ -1,0 +1,26 @@
+Metadata-Version: 2.4
+Name: project_6
+Version: 0.1.0
+Summary: Modele de scoring credit avec approche MLOps
+Requires-Python: <3.12,>=3.11
+Requires-Dist: nanuq>=0.2
+Requires-Dist: pandas>=2.2
+Requires-Dist: numpy>=1.26
+Requires-Dist: matplotlib>=3.8
+Requires-Dist: seaborn>=0.13
+Requires-Dist: missingno>=0.5
+Requires-Dist: scikit-learn>=1.4
+Requires-Dist: lightgbm>=4.3
+Requires-Dist: xgboost>=2.0
+Requires-Dist: imbalanced-learn>=0.12
+Requires-Dist: shap>=0.45
+Requires-Dist: numba>=0.59
+Requires-Dist: llvmlite>=0.42
+Requires-Dist: optuna>=3.6
+Requires-Dist: mlflow>=2.12
+Requires-Dist: jupyter>=1.0
+Requires-Dist: ipykernel>=6.29
+Requires-Dist: fastapi>=0.136.3
+Requires-Dist: uvicorn[standard]>=0.49.0
+Requires-Dist: pydantic>=2.13.4
+Requires-Dist: joblib>=1.5.3

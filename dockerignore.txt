@@ -1,0 +1,26 @@
+# Donnees (volumineuses, jamais dans l'image)
+data/
+mlruns/
+mlflow.db
+mlartifacts/
+
+# Notebooks et dev
+notebooks/
+tests/
+*.ipynb
+
+# Environnement
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Git
+.git/
+.github/
+.gitignore
+
+# Docs
+*.md
+*.pdf

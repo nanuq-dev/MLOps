@@ -1,0 +1,29 @@
+# Donnees (jamais versionnees : volumineuses + licence Kaggle)
+data/raw/
+data/processed/
+
+# Environnement uv
+.venv/
+
+# MLflow (artefacts generes localement)
+mlruns/
+mlartifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# PyCharm
+.idea/
+
+# Secrets eventuels (cles API Kaggle, etc.)
+.env
+kaggle.json
+mlflow.db
+notebooks/mlflow.db
+*.db
+*.db
+*.db

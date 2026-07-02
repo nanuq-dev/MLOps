@@ -1,0 +1,12 @@
+# Dependances de PRODUCTION de l'API uniquement (image Docker legere)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+joblib>=1.3
+scikit-learn>=1.4
+lightgbm>=4.3
+imbalanced-learn>=0.12   # requis pour deserialiser le pipeline SMOTE
+pandas>=2.2
+numpy>=1.26
+sqlalchemy>=2.0          # ORM pour le logging des predictions
+psycopg[binary]>=3.1     # driver PostgreSQL (monitoring)

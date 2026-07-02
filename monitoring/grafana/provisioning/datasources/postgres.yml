@@ -1,0 +1,21 @@
+# Provisionnement automatique de la source de donnees Grafana.
+# Au demarrage, Grafana lit ce fichier et se connecte a PostgreSQL sans
+# configuration manuelle.
+
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    type: postgres
+    access: proxy
+    # "postgres" est le nom du service dans docker-compose (resolu par le reseau)
+    url: postgres:5432
+    user: scoring
+    database: monitoring
+    secureJsonData:
+      password: scoring_pwd
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600  # PostgreSQL 16
+    isDefault: true
+    editable: true

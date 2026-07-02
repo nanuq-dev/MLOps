@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scoring crédit — Prêt à dépenser</title>
+  <style>
+    :root {
+      --bleu: #1f4e79; --bleu-clair: #dbe5f1;
+      --vert: #2e7d32; --rouge: #c62828; --gris: #555;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      margin: 0; padding: 2rem; background: #f4f6f9; color: #1a1a1a;
+    }
+    .container { max-width: 780px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 1.5rem; }
+    h1 { color: var(--bleu); margin: 0 0 .25rem; font-size: 1.6rem; }
+    .subtitle { color: var(--gris); font-size: .95rem; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 1.75rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 1.25rem;
+    }
+    .section-title {
+      font-size: .9rem; font-weight: 700; color: var(--bleu);
+      text-transform: uppercase; letter-spacing: .03em;
+      margin: 1.25rem 0 .75rem; padding-bottom: .4rem;
+      border-bottom: 2px solid var(--bleu-clair);
+    }
+    .section-title:first-child { margin-top: 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+    .field { display: flex; flex-direction: column; }
+    label { font-size: .88rem; color: #1a1a1a; margin-bottom: .3rem; font-weight: 600; }
+    input {
+      padding: .6rem .7rem; border: 1px solid #cdd5df; border-radius: 8px;
+      font-size: .95rem; transition: border-color .15s;
+    }
+    input:focus { outline: none; border-color: var(--bleu); }
+    .hint { font-size: .76rem; color: #8a94a3; margin-top: .3rem; line-height: 1.35; }
+    button {
+      width: 100%; padding: .85rem; margin-top: 1.5rem;
+      background: var(--bleu); color: #fff; border: none; border-radius: 8px;
+      font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .15s;
+    }
+    button:hover { background: #163a5a; }
+    button:disabled { background: #9aa7b8; cursor: not-allowed; }
+    #result { display: none; }
+    #result.show { display: block; animation: fade .3s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+    .decision {
+      font-size: 1.4rem; font-weight: 700; text-align: center;
+      padding: 1rem; border-radius: 10px; margin-bottom: 1rem;
+    }
+    .accorde { background: #e8f5e9; color: var(--vert); border: 2px solid var(--vert); }
+    .refuse  { background: #ffebee; color: var(--rouge); border: 2px solid var(--rouge); }
+    .gauge { margin: 1rem 0; }
+    .gauge-track { height: 26px; background: #eef1f5; border-radius: 13px; overflow: hidden; }
+    .gauge-fill { height: 100%; border-radius: 13px; transition: width .5s ease; }
+    .gauge-labels { display: flex; justify-content: space-between; font-size: .78rem; color: var(--gris); margin-top: .3rem; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }
+    .metric { background: #f8fafc; border-radius: 8px; padding: .75rem; text-align: center; }
+    .metric .val { font-size: 1.25rem; font-weight: 700; color: var(--bleu); }
+    .metric .lbl { font-size: .75rem; color: var(--gris); margin-top: .2rem; }
+    .error { background: #ffebee; color: var(--rouge); padding: .8rem; border-radius: 8px; margin-top: 1rem; }
+    .computed { font-size: .72rem; color: var(--bleu); margin-top: .25rem; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Évaluation d'une demande de crédit</h1>
+      <div class="subtitle">Prêt à dépenser — outil d'aide à la décision</div>
+    </header>
+
+    <div class="card">
+      <div class="section-title">Solvabilité (scores externes)</div>
+      <div class="grid">
+        <div class="field">
+          <label>Score de solvabilité 1</label>
+          <input type="number" id="ext_source_1" step="0.01" min="0" max="1" value="0.50">
+          <span class="hint">Note de fiabilité fournie par un organisme externe, de 0 (risqué) à 1 (fiable). Ce sont les indicateurs les plus déterminants du modèle.</span>
+        </div>
+        <div class="field">
+          <label>Score de solvabilité 2</label>
+          <input type="number" id="ext_source_2" step="0.01" min="0" max="1" value="0.60">
+          <span class="hint">Seconde note externe de fiabilité, de 0 à 1.</span>
+        </div>
+        <div class="field">
+          <label>Score de solvabilité 3</label>
+          <input type="number" id="ext_source_3" step="0.01" min="0" max="1" value="0.40">
+          <span class="hint">Troisième note externe de fiabilité, de 0 à 1.</span>
+        </div>
+      </div>
+
+      <div class="section-title">Situation financière</div>
+      <div class="grid">
+        <div class="field">
+          <label>Montant du crédit demandé (€)</label>
+          <input type="number" id="amt_credit" step="1000" min="1" value="500000">
+          <span class="hint">Somme totale que le client souhaite emprunter.</span>
+        </div>
+        <div class="field">
+          <label>Revenu annuel du client (€)</label>
+          <input type="number" id="amt_income_total" step="1000" min="1" value="150000">
+          <span class="hint">Revenu total perçu sur une année.</span>
+        </div>
+        <div class="field">
+          <label>Remboursement annuel prévu (€)</label>
+          <input type="number" id="amt_annuity" step="500" min="1" value="25000">
+          <span class="hint">Montant remboursé chaque année (l'annuité). S'il dépasse le revenu, le dossier est très risqué.</span>
+        </div>
+      </div>
+
+      <div class="section-title">Profil personnel</div>
+      <div class="grid">
+        <div class="field">
+          <label>Âge du client (années)</label>
+          <input type="number" id="age_years" step="1" min="18" max="100" value="33" oninput="updateComputed()">
+          <span class="hint">Âge en années. Converti automatiquement au format attendu par le modèle.</span>
+          <span class="computed" id="days_birth_computed"></span>
+        </div>
+        <div class="field">
+          <label>Ancienneté dans l'emploi (années)</label>
+          <input type="number" id="employ_years" step="0.5" min="0" value="5.5" oninput="updateComputed()">
+          <span class="hint">Depuis combien d'années le client occupe son emploi actuel. Mettre 0 s'il est sans emploi.</span>
+          <span class="computed" id="days_employed_computed"></span>
+        </div>
+        <div class="field">
+          <label>Nombre d'enfants</label>
+          <input type="number" id="cnt_children" min="0" value="0">
+          <span class="hint">Nombre d'enfants à charge.</span>
+        </div>
+        <div class="field">
+          <label>Personnes dans le foyer</label>
+          <input type="number" id="cnt_fam_members" step="1" min="1" value="2">
+          <span class="hint">Nombre total de personnes vivant dans le foyer (client inclus).</span>
+        </div>
+      </div>
+
+      <button id="submit" onclick="predict()">Évaluer la demande</button>
+    </div>
+
+    <div class="card" id="result">
+      <div id="decision" class="decision"></div>
+      <div class="gauge">
+        <div class="gauge-track"><div id="gauge-fill" class="gauge-fill"></div></div>
+        <div class="gauge-labels"><span>0 %</span><span>Risque de non-remboursement</span><span>100 %</span></div>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="val" id="proba-val">—</div>
+          <div class="lbl">Risque de non-remboursement estimé</div>
+        </div>
+        <div class="metric">
+          <div class="val" id="threshold-val">—</div>
+          <div class="lbl">Seuil de refus</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Convertit les annees en "jours negatifs" attendus par le modele
+    // (convention Home Credit : DAYS_BIRTH / DAYS_EMPLOYED comptes a rebours).
+    function yearsToNegDays(years) { return Math.round(-years * 365.25); }
+
+    function updateComputed() {
+      const age = parseFloat(document.getElementById("age_years").value);
+      const emp = parseFloat(document.getElementById("employ_years").value);
+      if (!isNaN(age))
+        document.getElementById("days_birth_computed").textContent =
+          "→ transmis au modèle : " + yearsToNegDays(age) + " jours";
+      if (!isNaN(emp))
+        document.getElementById("days_employed_computed").textContent =
+          "→ transmis au modèle : " + yearsToNegDays(emp) + " jours";
+    }
+    updateComputed();
+
+    async function predict() {
+      const btn = document.getElementById("submit");
+      btn.disabled = true; btn.textContent = "Évaluation en cours...";
+
+      const payload = {
+        ext_source_1: parseFloat(document.getElementById("ext_source_1").value),
+        ext_source_2: parseFloat(document.getElementById("ext_source_2").value),
+        ext_source_3: parseFloat(document.getElementById("ext_source_3").value),
+        amt_credit: parseFloat(document.getElementById("amt_credit").value),
+        amt_income_total: parseFloat(document.getElementById("amt_income_total").value),
+        amt_annuity: parseFloat(document.getElementById("amt_annuity").value),
+        cnt_children: parseInt(document.getElementById("cnt_children").value),
+        cnt_fam_members: parseFloat(document.getElementById("cnt_fam_members").value),
+        days_birth: yearsToNegDays(parseFloat(document.getElementById("age_years").value)),
+        days_employed: yearsToNegDays(parseFloat(document.getElementById("employ_years").value)),
+      };
+
+      try {
+        const resp = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!resp.ok) {
+          const err = await resp.json();
+          throw new Error(JSON.stringify(err.detail || err));
+        }
+        showResult(await resp.json());
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "Évaluer la demande";
+      }
+    }
+
+    function showResult(data) {
+      const result = document.getElementById("result");
+      const decision = document.getElementById("decision");
+      const pct = (data.probability * 100).toFixed(1);
+      const thr = (data.threshold * 100).toFixed(1);
+
+      if (data.decision === 1) {
+        decision.className = "decision refuse";
+        decision.textContent = "❌ " + data.decision_label;
+      } else {
+        decision.className = "decision accorde";
+        decision.textContent = "✅ " + data.decision_label;
+      }
+      const fill = document.getElementById("gauge-fill");
+      fill.style.width = pct + "%";
+      fill.style.background = data.decision === 1 ? "var(--rouge)" : "var(--vert)";
+      document.getElementById("proba-val").textContent = pct + " %";
+      document.getElementById("threshold-val").textContent = thr + " %";
+      const oldErr = document.querySelector(".error");
+      if (oldErr) oldErr.remove();
+      result.classList.add("show");
+    }
+
+    function showError(msg) {
+      const result = document.getElementById("result");
+      result.classList.add("show");
+      document.getElementById("decision").className = "decision refuse";
+      document.getElementById("decision").textContent = "Erreur de validation";
+      const oldErr = document.querySelector(".error");
+      if (oldErr) oldErr.remove();
+      const err = document.createElement("div");
+      err.className = "error";
+      err.textContent = "Détail : " + msg;
+      result.appendChild(err);
+    }
+  </script>
+</body>
+</html>

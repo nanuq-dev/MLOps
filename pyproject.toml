@@ -1,0 +1,41 @@
+[project]
+name = "project_6"
+version = "0.1.0"
+description = "Modele de scoring credit avec approche MLOps"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    # Manipulation et analyse de donnees
+    "pandas>=2.2",
+    "numpy>=1.26",
+    # Visualisation
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "missingno>=0.5",
+    # Machine Learning
+    "scikit-learn>=1.4",
+    "lightgbm>=4.3",
+    "xgboost>=2.0",
+    "imbalanced-learn>=0.12",   # pour SMOTE et la gestion du desequilibre
+    # Interpretabilite
+    "shap>=0.45",
+    "numba>=0.59",       # force une version compatible Python 3.11
+    "llvmlite>=0.42",    # idem, evite la compilation depuis les sources
+    # Optimisation d'hyperparametres
+    "optuna>=3.6",
+    # MLOps
+    "mlflow>=2.12",
+    # Confort en notebook
+    "jupyter>=1.0",
+    "ipykernel>=6.29",
+
+    "nanuq>=0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",        # linter + formatter, utile pour la CI
+]
+
+[tool.ruff]
+line-length = 100
