@@ -14,7 +14,7 @@ FROM python:3.11-slim
 # Variables d'environnement Python (pas de .pyc, sortie non bufferisee)
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PORT=7860
 
 # Repertoire de travail
 WORKDIR /app
@@ -43,11 +43,11 @@ RUN useradd --create-home appuser && chown -R appuser:appuser /app
 USER appuser
 
 # Port expose (Hugging Face Spaces utilise 7860 par defaut, configurable)
-EXPOSE 8000
+EXPOSE 7860
 
 # Verification de sante integree a Docker
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+    CMD python -c "import os,urllib.request; urllib.request.urlopen(f'http://localhost:{os.environ.get(\"PORT\",\"7860\")}/health')" || exit 1
 
 # Lancement de l'API. On utilise le port depuis la variable d'environnement
 # (permet d'adapter au port impose par la plateforme de deploiement).

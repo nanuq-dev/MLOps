@@ -45,6 +45,7 @@ services:
     environment:
       # URL de connexion a PostgreSQL (nom de service "postgres" resolu par le reseau compose)
       DATABASE_URL: postgresql+psycopg://scoring:scoring_pwd@postgres:5432/monitoring
+      PORT: "8000"
     ports:
       - "8001:8000"  # hote 8001 -> conteneur 8000
     depends_on:
@@ -66,7 +67,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: admin
       GF_USERS_ALLOW_SIGN_UP: "false"
     ports:
-      - "3001:3000"  # interface web Grafana
+      - "3000:3000"  # interface web Grafana
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards
